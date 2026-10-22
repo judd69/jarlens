@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JarLens — See where your jar's megabytes go</title>
+<meta name="description" content="JarLens is a zero-dependency Java CLI that X-rays fat jars: per-package size breakdown, nested-jar inventory, and duplicate-class detection, with an interactive HTML report.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<nav class="nav">
+  <a class="brand" href="#">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" stroke="#5eead4" stroke-width="2"/>
+      <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+      <path d="M8.5 11h5M11 8.5v5" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span>JarLens</span>
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#usage">Usage</a>
+    <a href="#demo">Live report</a>
+    <a class="btn btn-small" href="https://github.com/judd69/jarlens" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow"><span class="dot"></span>Zero-dependency Java CLI</div>
+    <h1>Your jar is 180&nbsp;MB.<br><span class="grad">Where did it all go?</span></h1>
+    <p class="lede">JarLens X-rays fat jars, wars and ears — per-package size breakdown, every nested jar inventoried, and duplicate classes flagged with byte-level comparison. One command, one beautiful self-contained HTML report.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="report.html">View the live report</a>
+      <a class="btn btn-ghost" href="https://github.com/judd69/jarlens" target="_blank" rel="noopener">Star on GitHub</a>
+    </div>
+    <div class="terminal" id="terminal" aria-label="Example terminal session">
+      <div class="term-bar"><span></span><span></span><span></span></div>
+      <pre><code><span class="p">$</span> java -jar jarlens.jar service.jar
+
+JarLens report: service.jar (48.2 MB on disk)
+<span class="dim">===============================================================</span>
+Entries: 12,408 (9,872 classes, 2,536 resources)   Packages: 612
+Duplicate classes: <span class="warn">14 (wasting 3.8 MB)</span>
+
+Top packages by size:
+  com.fasterxml.jackson.databind      4.2 MB  <span class="bar">############################</span>
+  org.apache.tomcat.util              2.8 MB  <span class="bar">##################</span>
+  com.google.common.collect           2.1 MB  <span class="bar">##############</span>
+
+<span class="ok">Wrote service-lens-report.html</span> <span class="dim">— open it for the interactive treemap</span></code></pre>
+    </div>
+  </div>
+  <div class="hero-map" id="heroMap" aria-hidden="true"></div>
+</header>
+
+<section class="stats">
+  <div class="stat"><div class="stat-v" data-count="3">0</div><div class="stat-k">report formats</div></div>
+  <div class="stat"><div class="stat-v" data-count="0">0</div><div class="stat-k">dependencies shipped</div></div>
+  <div class="stat"><div class="stat-v" data-count="22">0</div><div class="stat-k">tests passing</div></div>
+  <div class="stat"><div class="stat-v"><span data-count="1">0</span> cmd</div><div class="stat-k">to full insight</div></div>
+</section>
+
+<section id="features" class="section">
+  <h2>What it finds</h2>
+  <p class="section-sub">The questions every fat jar is hiding, answered.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="icon">🗺️</div>
+      <h3>Package treemap</h3>
+      <p>Every package sized by uncompressed bytes in a drill-down treemap. Spot the 4&nbsp;MB JSON library you didn't know you shipped.</p>
+    </div>
+    <div class="card">
+      <div class="icon">👯</div>
+      <h3>Duplicate classes</h3>
+      <p>Same class in multiple nested jars? JarLens lists every copy, compares SHA-256 hashes, and totals the wasted megabytes.</p>
+    </div>
+    <div class="card">
+      <div class="icon">⚠️</div>
+      <h3>Conflict smells</h3>
+      <p>Copies flagged <b>IDENTICAL</b> (safe to dedupe) vs <b>DIFFERS</b> (version conflict — the shading bug waiting to happen).</p>
+    </div>
+    <div class="card">
+      <div class="icon">📦</div>
+      <h3>Nested jar inventory</h3>
+      <p>All 87 jars inside your Spring Boot fat jar, each with entry and class counts. Even handles jar-in-jar.</p>
+    </div>
+    <div class="card">
+      <div class="icon">🧹</div>
+      <h3>Framework-aware</h3>
+      <p><code>BOOT-INF/classes</code> and <code>WEB-INF/classes</code> roots are normalized; multi-release variants fold into their base package.</p>
+    </div>
+    <div class="card">
+      <div class="icon">📄</div>
+      <h3>Three outputs</h3>
+      <p>Interactive HTML (zero external assets), machine-readable JSON for CI gates, and a console summary with ASCII bars.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="section">
+  <h2>How it works</h2>
+  <p class="section-sub">Pure JDK. No Maven, no Gradle, no dependencies.</p>
+  <div class="steps">
+    <div class="step"><div class="step-n">1</div><h3>Stream</h3><p>Walks the archive with <code>java.util.zip</code> — <code>ZipFile</code> up top, <code>ZipInputStream</code> for nested jars, recursing into jar-in-jar.</p></div>
+    <div class="step"><div class="step-n">2</div><h3>Index</h3><p>Hashes every class (SHA-256) per archive unit, buckets resources by directory, rolls sizes up a package tree.</p></div>
+    <div class="step"><div class="step-n">3</div><h3>Reveal</h3><p>Renders the treemap, sortable tables and duplicate explorer into one self-contained HTML file you can email to anyone.</p></div>
+  </div>
+</section>
+
+<section id="usage" class="section">
+  <h2>Usage</h2>
+  <p class="section-sub">Java 21+, one jar, no install.</p>
+  <div class="codeblock">
+    <button class="copy" id="copyBtn">Copy</button>
+<pre><code id="usageCode"># build from source (plain javac — no build tool needed)
+./build.sh
+
+# analyze anything
+java -jar build/jarlens.jar myapp.jar
+java -jar build/jarlens.jar myapp.jar -f all -o ./reports
+java -jar build/jarlens.jar service.war --format json --top 25</code></pre>
+  </div>
+</section>
+
+<section id="demo" class="section">
+  <h2>Live sample report</h2>
+  <p class="section-sub">JarLens analyzing <em>itself</em> — this is the actual HTML output, embedded. Click around: drill into packages, sort tables, expand a duplicate.</p>
+  <div class="frame-wrap">
+    <iframe src="report.html" title="JarLens sample report" loading="lazy"></iframe>
+  </div>
+  <div class="cta-row center">
+    <a class="btn btn-primary" href="report.html">Open full report</a>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="foot-inner">
+    <span>Built with plain <code>javac</code> and zero dependencies.</span>
+    <span><a href="https://github.com/judd69/jarlens" target="_blank" rel="noopener">github.com/judd69/jarlens</a> · MIT</span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
